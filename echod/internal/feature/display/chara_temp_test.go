@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/HuskerMinion/techo5/echod/internal/feature/home"
+	"github.com/HuskerMinion/techo5/echod/internal/lib/hass"
 	"github.com/HuskerMinion/techo5/echod/internal/lib/openmeteo"
 )
 
@@ -102,5 +103,49 @@ func TestCharaTempDraws(t *testing.T) {
 			png.Encode(f, img)
 			f.Close()
 		}
+	}
+}
+
+// TestCharaPagesPreview draws the temperature and week pages over the real room and character:
+// CHARA_DIR names the set and SHOW_PREVIEW where the PNGs go.
+func TestCharaPagesPreview(t *testing.T) {
+	src, out := os.Getenv("CHARA_DIR"), os.Getenv("SHOW_PREVIEW")
+	if src == "" || out == "" {
+		t.Skip("CHARA_DIR and SHOW_PREVIEW not set")
+	}
+	c, err := loadCharaFrom(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinCharaView(t, charaView{})
+	at := time.Date(2026, 12, 8, 14, 0, 0, 0, time.Local)
+	today := time.Date(2026, 12, 8, 0, 0, 0, 0, time.Local)
+	day := func(i, h int) time.Time { return time.Date(2026, 12, 8+i, h, 0, 0, 0, time.Local) }
+	week := charaWeek{calendar: true, loaded: true, days: []charaWeekDay{
+		{day(0, 0), []hass.Event{{Summary: "歯医者", Start: day(0, 16), End: day(0, 17)}}},
+		{day(2, 0), []hass.Event{{Summary: "チームの打ち合わせ", Start: day(2, 10), End: day(2, 11)}}},
+		{day(5, 0), []hass.Event{{Summary: "映画", Start: day(5, 13), End: day(5, 15)}}},
+	}}
+	for _, page := range []string{pageTemp, pageWeek} {
+		pinCharaPage(t, page, at)
+		for range 500 { // the room is scaled off the frame
+			c.roomAt(showWide, showHigh, at, "cloudy")
+			if c.roomShown() != "" {
+				break
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+		s := scene{now: at, phase: "idle", chara: c, weather: home.Weather{Condition: "cloudy", Temp: "12°"},
+			weatherPlace: "Saitama, Japan", climate: testClimate(today), hasClimate: true, week: week}
+		img := image.NewRGBA(image.Rect(0, 0, showWide, showHigh))
+		r := newRenderer(img)
+		r.draw(s)
+		r.draw(s)
+		f, err := os.Create(filepath.Join(out, "page-"+page+".png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		png.Encode(f, img)
+		f.Close()
 	}
 }
