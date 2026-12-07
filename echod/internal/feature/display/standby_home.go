@@ -167,6 +167,7 @@ func (d *Display) tapStandby(at image.Point) bool {
 	if action == "" {
 		return false
 	}
+	touchPage(time.Now())
 	switch action {
 	case "weather":
 		d.ShowWeather(false)

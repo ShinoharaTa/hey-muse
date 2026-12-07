@@ -1800,6 +1800,7 @@ func (d *Display) Start(context.Context) error {
 	d.mu.Unlock()
 	d.avatar = loadAvatar()
 	d.chara = loadChara()
+	charaInstalled.Store(d.chara != nil)
 	d.followMeters()
 	fw, fh := dev.FrameSize()
 	video.Get().UseScreen(video.Screen{W: w, H: h, Rotated: dev.Rotated(), PixFmt: dev.PixFmt()}, fw, fh)
@@ -2108,6 +2109,9 @@ func (d *Display) frame() time.Duration {
 	if s.chara != nil {
 		s.hours = home.Get().Hours(now)
 		s.agenda = agendaNow(now)
+		if charaPage(now) == pageWeek {
+			s.week = weekNow(now)
+		}
 	}
 	s.style = styleFactsFor(clockStyle(), now)
 	s.style.named = d.styleName(now)

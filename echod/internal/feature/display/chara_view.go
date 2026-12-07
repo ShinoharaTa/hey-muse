@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
+	"time"
 )
 
 // What the person chose for the character's idle page, kept beside the pictures so it survives a
@@ -30,7 +32,7 @@ type charaView struct {
 	Layout  string `json:"layout,omitempty"`
 }
 
-// The idle page's layouts, in the order a swipe to the left steps through them.
+// The idle page's home layouts, chosen on the settings sheet (Home layout).
 const (
 	layoutStandard = "standard" // the clock, two tiles and the buttons at the left, the character at the right
 	layoutChara    = "chara"    // the character large near the middle, a small clock and the weather at the top left
@@ -39,7 +41,7 @@ const (
 
 var layouts = []string{layoutStandard, layoutChara, layoutClock}
 
-// layoutNames are what a swipe says it turned to.
+// layoutNames are the layouts as the settings sheet lists them.
 var layoutNames = map[string]string{layoutStandard: "いつもの", layoutChara: "キャラ大", layoutClock: "時計大"}
 
 // layout is the page's layout, the clock's (with what is coming up) unless something else was chosen.
@@ -52,19 +54,107 @@ func (v charaView) layout() string {
 	return layoutClock
 }
 
-// stepLayout turns the page to the next layout (+1) or the one before (-1), and returns it.
-func stepLayout(step int) string {
-	var to string
-	charaViewSet(func(v *charaView) {
-		cur, n := v.layout(), len(layouts)
-		for i, l := range layouts {
-			if l == cur {
-				to = layouts[((i+step)%n+n)%n]
-			}
+// charaInstalled is whether the device has a character, so the settings sheet offers its layouts.
+var charaInstalled atomic.Bool
+
+// charaLayoutRows is the Home layout row of the settings sheet, with a character installed.
+func charaLayoutRows() []settingRow {
+	if !charaInstalled.Load() {
+		return nil
+	}
+	return []settingRow{{id: "charalayout", label: "Home layout", sub: "The character's home page; swipe for the others",
+		kind: ctlChoice, value: layoutNames[charaViewGet().layout()]}}
+}
+
+// layoutPicker is the Home layout row's list.
+func layoutPicker() pickerView {
+	p := pickerView{title: "Home layout", cur: layoutIndex()}
+	for _, l := range layouts {
+		p.opts = append(p.opts, layoutNames[l])
+	}
+	return p
+}
+
+// setLayout keeps layout l as the home's, from the settings sheet.
+func setLayout(l string) {
+	charaViewSet(func(v *charaView) { v.Layout = l })
+}
+
+// layoutIndex is the place of the home's layout in layouts.
+func layoutIndex() int {
+	cur := charaViewGet().layout()
+	for i, l := range layouts {
+		if l == cur {
+			return i
 		}
-		v.Layout = to
-	})
-	return to
+	}
+	return 0
+}
+
+// The idle page's pages, in the order a swipe to the left steps through them: the home in its
+// layout, then what is on the calendar this week. A swipe stops at either end.
+const (
+	pageHome = "home"
+	pageWeek = "week" // the calendar from today for a week (chara_week.go)
+)
+
+var charaPages = []string{pageHome, pageWeek}
+
+// pageNames are what a swipe says it turned to.
+var pageNames = map[string]string{pageHome: "ホーム", pageWeek: "予定"}
+
+// charaPageFor is how long a page other than the home stays up untouched.
+const charaPageFor = 2 * time.Minute
+
+var (
+	charaPageMu  sync.Mutex
+	charaPageCur = pageHome
+	charaPageAt  time.Time
+)
+
+// charaPage is the page up at now: the home, once the one turned to has been left untouched for
+// charaPageFor.
+func charaPage(now time.Time) string {
+	charaPageMu.Lock()
+	defer charaPageMu.Unlock()
+	if charaPageCur != pageHome && now.Sub(charaPageAt) >= charaPageFor {
+		charaPageCur = pageHome
+	}
+	return charaPageCur
+}
+
+// stepPage turns to the next page (+1) or the one before (-1), and returns it and whether it moved:
+// at either end it stays.
+func stepPage(step int, now time.Time) (string, bool) {
+	cur := charaPage(now)
+	charaPageMu.Lock()
+	defer charaPageMu.Unlock()
+	for i, p := range charaPages {
+		if p != cur {
+			continue
+		}
+		j := i + step
+		if j < 0 || j >= len(charaPages) {
+			return cur, false
+		}
+		charaPageCur, charaPageAt = charaPages[j], now
+		return charaPageCur, true
+	}
+	return cur, false
+}
+
+// touchPage keeps the page up for another charaPageFor from now: a tap on it is looking at it.
+func touchPage(now time.Time) {
+	charaPageMu.Lock()
+	charaPageAt = now
+	charaPageMu.Unlock()
+}
+
+// goHomePage puts the home back up at once.
+func goHomePage() {
+	charaPageMu.Lock()
+	charaPageCur = pageHome
+	charaPageMu.Unlock()
 }
 
 var (
