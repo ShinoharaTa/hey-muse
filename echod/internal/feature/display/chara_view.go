@@ -95,13 +95,14 @@ func layoutIndex() int {
 // layout, then what is on the calendar this week. A swipe stops at either end.
 const (
 	pageHome = "home"
+	pageTemp = "temp" // the temperature against the past five years (chara_temp.go)
 	pageWeek = "week" // the calendar from today for a week (chara_week.go)
 )
 
-var charaPages = []string{pageHome, pageWeek}
+var charaPages = []string{pageHome, pageTemp, pageWeek}
 
 // pageNames are what a swipe says it turned to.
-var pageNames = map[string]string{pageHome: "ホーム", pageWeek: "予定"}
+var pageNames = map[string]string{pageHome: "ホーム", pageTemp: "気温", pageWeek: "予定"}
 
 // charaPageFor is how long a page other than the home stays up untouched.
 const charaPageFor = 2 * time.Minute

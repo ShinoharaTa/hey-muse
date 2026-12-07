@@ -137,6 +137,8 @@ type Feature struct {
 	own   openmeteo.Now
 	ownAt time.Time
 	hours []openmeteo.Hour // the hourly forecast with own
+	// climate is the temperature against the past years, with own (climate.go).
+	climate climateState
 
 	poke chan struct{}
 

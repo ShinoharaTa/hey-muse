@@ -2109,8 +2109,11 @@ func (d *Display) frame() time.Duration {
 	if s.chara != nil {
 		s.hours = home.Get().Hours(now)
 		s.agenda = agendaNow(now)
-		if charaPage(now) == pageWeek {
+		switch charaPage(now) {
+		case pageWeek:
 			s.week = weekNow(now)
+		case pageTemp:
+			s.climate, s.hasClimate = home.Get().Climate()
 		}
 	}
 	s.style = styleFactsFor(clockStyle(), now)
