@@ -178,7 +178,7 @@ func charaFurnitureKey(s scene) string {
 	}
 	return fmt.Sprintf("%s|%s|%v|%s|%s|%s|%d|%v|%s|%s|%s|%v%v%d", s.now.Format("2006-01-02 15:04"), s.weatherPlace, s.muted, timer,
 		s.weather.Condition, s.weather.Temp, len(s.forecast), s.forecastAt.IsZero(), v.weatherView(), v.layout(),
-		charaPage(s.now), s.week.calendar, s.week.loaded, week)
+		charaPage(s.now), s.week.calendar, s.week.loaded, week) + climateKey(s)
 }
 
 // drawCharaHome is the idle page.
@@ -375,8 +375,13 @@ func (r *renderer) charaFurniture(s scene, sc *charaScaled, layout string) {
 	if len(charaPages) > 1 {
 		defer r.drawPageDots(page)
 	}
-	if page == pageWeek {
+	switch page {
+	case pageWeek:
 		r.charaZones = r.drawCharaWeek(s, rect, text)
+		r.charaPill(s, 36, 412, 430)
+		return
+	case pageTemp:
+		r.charaZones = r.drawCharaTemp(s, rect, text)
 		r.charaPill(s, 36, 412, 430)
 		return
 	}

@@ -118,6 +118,9 @@ type scene struct {
 	agenda charaAgenda
 	// week is the calendar for the character's week page, read only while that page is up.
 	week charaWeek
+	// climate is the temperature against the past years, for the character's temperature page.
+	climate    home.Climate
+	hasClimate bool
 	// showRadar is the rain map in place of the forecast.
 	showRadar  bool
 	radar      home.RadarView

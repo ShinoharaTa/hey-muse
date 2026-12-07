@@ -48,6 +48,7 @@ func (f *Feature) refreshOwnWeather() {
 	f.hours = hours
 	f.mu.Unlock()
 	f.Changed.Emit(struct{}{})
+	f.refreshClimate(h.Place, h.Fahrenheit())
 }
 
 func (f *Feature) ownWeather() Weather {
