@@ -195,6 +195,8 @@ func (r *renderer) drawCharaTemp(s scene, rect func(x, y, w, h int) image.Rectan
 
 	b := rect(36, 68, 430, 334)
 	r.glassTile(b, 16)
+	// Darker than the other tiles: thin lines and pale bands are lost against the room behind.
+	r.roundRect(b, r.s(16), color.NRGBA{16, 18, 26, 150})
 	zones := []homeZone{{b, "weather"}}
 	c, ok := s.climate, s.hasClimate
 	if !ok {
