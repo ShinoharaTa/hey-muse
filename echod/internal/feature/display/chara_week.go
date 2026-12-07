@@ -126,6 +126,8 @@ func (r *renderer) drawCharaWeek(s scene, rect func(x, y, w, h int) image.Rectan
 
 	b := rect(36, 68, 430, 334)
 	r.glassTile(b, 16)
+	// Darker than the clock's tiles: a full list is hard to read against the room behind.
+	r.roundRect(b, r.s(16), color.NRGBA{16, 18, 26, 150})
 	zones := []homeZone{{b, "calendar"}}
 	w := s.week
 	switch {
