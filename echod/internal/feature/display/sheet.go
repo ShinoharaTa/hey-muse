@@ -96,6 +96,9 @@ func categoryRows(sv sheetView) (rows []settingRow, note string) {
 		rows = append(rows, clockLayoutRows()...)
 		rows = append(rows,
 			settingRow{label: "Home screen", kind: ctlHeading},
+		)
+		rows = append(rows, charaLayoutRows()...)
+		rows = append(rows,
 			settingRow{id: "slideshow", label: "Slideshow", sub: "Photos from Home Assistant", kind: ctlChoice, value: slideshowOptions[slideshowIndex()]},
 		)
 		if slideshowIndex() != 0 {
@@ -474,6 +477,8 @@ func pickerFor(id string, sv sheetView) (pickerView, bool) {
 		return p, len(p.opts) > 0
 	case "ttsvoice":
 		return voicePicker()
+	case "charalayout":
+		return layoutPicker(), true
 	case "waketone":
 		p := pickerView{title: "Wake sound", opts: config.Labels(speaker.WakeTones()), cur: -1}
 		cur := config.Get().Wake.Slot(0).Tone.Label()
@@ -691,6 +696,13 @@ func (d *Display) choose(id string, i int) {
 		}
 	case "ttsvoice":
 		chooseVoice(i)
+	case "charalayout":
+		if i >= 0 && i < len(layouts) {
+			setLayout(layouts[i])
+			goHomePage()
+			slog.Info("screen: character layout", "layout", layouts[i])
+			d.wake()
+		}
 	case "waketone":
 		if tones := config.Labels(speaker.WakeTones()); i < len(tones) {
 			wakeword.Get().SetTone(0, tones[i])
@@ -997,7 +1009,7 @@ func (d *Display) rowTap(id string, p part, opt int) {
 	case "wholephoto":
 		home.Get().SetSlideshowWholePhoto(!home.Get().SlideshowWholePhoto())
 	case "night", "atnight", "nightstyle", "clock", "clockstyle", "clockpos", "datecolor", "camtime", "answertime", "callring", "turnstyle", "radarsrc", "calendars", "calpopwhen", "calpopallday", "calpopcals", "musicstrip", "follow", "awayoff", "slideshow", "photoevery", "screenlang", "newtimer", "sleep", "sunrise",
-		"timezone", "wakeword", "waketone", "ttsvoice", "quiet", "output", "clocktap":
+		"timezone", "wakeword", "waketone", "ttsvoice", "quiet", "output", "clocktap", "charalayout":
 		d.openPicker(id)
 	}
 }

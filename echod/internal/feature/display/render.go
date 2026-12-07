@@ -116,6 +116,8 @@ type scene struct {
 	// (chara_agenda.go).
 	hours  []openmeteo.Hour
 	agenda charaAgenda
+	// week is the calendar for the character's week page, read only while that page is up.
+	week charaWeek
 	// showRadar is the rain map in place of the forecast.
 	showRadar  bool
 	radar      home.RadarView

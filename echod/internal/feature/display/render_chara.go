@@ -172,14 +172,24 @@ func charaFurnitureKey(s scene) string {
 		timer = s.timers[0].Left.Round(time.Second).String()
 	}
 	v := charaViewGet()
-	return fmt.Sprintf("%s|%s|%v|%s|%s|%s|%d|%v|%s|%s", s.now.Format("2006-01-02 15:04"), s.weatherPlace, s.muted, timer,
-		s.weather.Condition, s.weather.Temp, len(s.forecast), s.forecastAt.IsZero(), v.weatherView(), v.layout())
+	week := 0
+	for _, d := range s.week.days {
+		week = week*31 + len(d.events)
+	}
+	return fmt.Sprintf("%s|%s|%v|%s|%s|%s|%d|%v|%s|%s|%s|%v%v%d", s.now.Format("2006-01-02 15:04"), s.weatherPlace, s.muted, timer,
+		s.weather.Condition, s.weather.Temp, len(s.forecast), s.forecastAt.IsZero(), v.weatherView(), v.layout(),
+		charaPage(s.now), s.week.calendar, s.week.loaded, week)
 }
 
 // drawCharaHome is the idle page.
 func (r *renderer) drawCharaHome(s scene) {
 	c := s.chara
 	layout := charaViewGet().layout()
+	if charaPage(s.now) != pageHome {
+		// The other pages keep to the left column, as the clock layout does, with the character in
+		// its room at the right.
+		layout = layoutClock
+	}
 	sc, ready := c.charaSized(r.w, r.h, layout)
 	if !ready {
 		r.wantFrame(250 * time.Millisecond)
@@ -361,6 +371,15 @@ func (r *renderer) charaFurniture(s scene, sc *charaScaled, layout string) {
 	}
 	ink, muted := charaInk.text, charaInk.muted
 
+	page := charaPage(s.now)
+	if len(charaPages) > 1 {
+		defer r.drawPageDots(page)
+	}
+	if page == pageWeek {
+		r.charaZones = r.drawCharaWeek(s, rect, text)
+		r.charaPill(s, 36, 412, 430)
+		return
+	}
 	date := fmt.Sprintf("%d年%d月%d日（%s）", s.now.Year(), s.now.Month(), s.now.Day(), []string{"日", "月", "火", "水", "木", "金", "土"}[s.now.Weekday()])
 	if layout != layoutStandard {
 		r.charaFurnitureAlt(s, layout, date, rect, text)
